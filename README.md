@@ -68,6 +68,12 @@ kept.
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements_test.txt
+
+# Home Assistant ships the dependency versions it was tested with, but pip does
+# not apply them on its own, so pin them the way CI does:
+pip install -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')" \
+  -r requirements_test.txt
+
 pip install pre-commit && pre-commit install
 
 pytest                       # unit tests against the Home Assistant test harness
@@ -78,6 +84,12 @@ pre-commit run --all-files   # ruff lint + format, JSON/YAML checks, codespell
 turn pins the exact Home Assistant version everything is tested against.
 Dependabot raises a PR when a newer one is available, which is how this
 integration finds out about breaking core changes.
+
+Skipping the constraints step leaves core's transitive dependencies free to
+resolve to their newest release, which is not necessarily one core supports: a
+`habluetooth` release in December 2026 renamed a function that Home Assistant
+2026.10.4's test fixtures patch, and every test errored during setup until the
+constraints were applied.
 
 ## CI
 

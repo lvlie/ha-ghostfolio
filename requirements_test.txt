@@ -5,4 +5,9 @@
 # docker-compose integration job. Dependabot keeps it current; when it bumps to
 # a release that needs a newer Python, bump `DEFAULT_PYTHON` in
 # .github/workflows/test.yml to match.
+#
+# This pin fixes the Home Assistant version but not the versions of core's own
+# transitive dependencies, which pip resolves to their newest release. CI
+# re-resolves them under the constraints core ships in
+# homeassistant/package_constraints.txt; do the same locally (see README).
 pytest-homeassistant-custom-component==0.13.375

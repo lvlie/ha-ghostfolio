@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2027-01-01
+
+### Changed
+- Maintenance only — the integration itself is unchanged from 0.3.0, so there is nothing to gain from updating beyond keeping HACS in step with the repository.
+- The unit tests now install Home Assistant's own pinned dependency set (`homeassistant/package_constraints.txt`) instead of letting pip resolve core's transitive dependencies to their newest release. A `habluetooth` release on 2026-12-21 renamed a function that Home Assistant 2026.10.4's test fixtures patch, which made every test error during setup even though no code here had changed.
+- Bumped the ruff pre-commit hook to v0.17.8.
+
 ## [0.3.0] - 2026-10-26
 
 ### Added

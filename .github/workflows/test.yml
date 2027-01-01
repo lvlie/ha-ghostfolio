@@ -19,8 +19,8 @@ concurrency:
 
 env:
   # Keep in sync with the Python version required by the
-  # pytest-homeassistant-custom-component pin in requirements_test.txt.
-  # 0.13.365 (Home Assistant 2026.9.2) requires Python 3.14 or newer.
+  # pytest-homeassistant-custom-component pin in requirements_test.txt
+  # (its `Requires-Python`, which tracks the Home Assistant release it ships).
   DEFAULT_PYTHON: "3.14"
 
 jobs:
@@ -50,6 +50,17 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_test.txt
       - run: pip install -r requirements_test.txt
+      - name: Apply Home Assistant's own dependency pins
+        # pip never reads homeassistant/package_constraints.txt, so Home
+        # Assistant's transitive dependencies resolve to their newest release
+        # instead of the one the pinned core was tested against. Re-resolving
+        # under those constraints is what Home Assistant's own CI does, and it
+        # keeps this job pinned to a dependency set that core supports.
+        run: |
+          constraints=$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')
+          echo "Constraining with $constraints"
+          pip install -c "$constraints" -r requirements_test.txt
+          python -c 'from importlib.metadata import version; print("homeassistant", version("homeassistant")); print("habluetooth", version("habluetooth"))'
       - name: Run pytest against the real Home Assistant test harness
         run: pytest --cov --cov-report=term-missing --cov-report=xml
       - uses: actions/upload-artifact@v7
