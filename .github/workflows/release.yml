@@ -1,0 +1,57 @@
+name: release
+
+# Publishes a GitHub release (which HACS picks up) whenever the version in
+# manifest.json changes on main. The tag is the bare version (e.g. 0.3.1),
+# matching the existing releases. Running it for a version that already has a
+# tag is a no-op, so the workflow can also be started by hand safely.
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/ghostfolio/manifest.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish release
+    # A manual run can be started from any branch; only main is released.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the manifest version against the changelog
+        run: python3 scripts/check_version.py
+
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/ghostfolio/manifest.json)
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "Tag $version already exists, nothing to release."
+            exit 0
+          fi
+          # The release notes are this version's section of the changelog.
+          awk -v heading="## [$version]" '
+            /^## / { found = index($0, heading) == 1; next }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no notes under '## [$version]'"
+            exit 1
+          fi
+          gh release create "$version" \
+            --target "$GITHUB_SHA" \
+            --title "$version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest

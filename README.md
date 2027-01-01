@@ -100,9 +100,17 @@ constraints were applied.
 | `test.yml` | `lint` | Runs every pre-commit hook |
 | `test.yml` | `unit` | `pytest` with coverage, using `pytest-homeassistant-custom-component` |
 | `test.yml` | `integration-test` | Boots Postgres + Redis + Ghostfolio in Docker, creates a user with positions over the API, then starts the official Home Assistant container with this integration pointed at it and asserts the log shows the integration set up, its sensors created and portfolio data fetched |
+| `release.yml` | `release` | Publishes a GitHub release when the manifest version changes on `main` |
 
 `validate.yml` also runs weekly on a schedule, because hassfest and HACS rules
 change independently of this repository.
+
+### Releasing
+
+Bump `version` in `custom_components/ghostfolio/manifest.json` and add a
+matching `## [x.y.z]` section at the top of `CHANGELOG.md`. Merging that to
+`main` tags the version and publishes a release with that section as its notes,
+which is what HACS offers to users. A version that already has a tag is skipped.
 
 ### Home Assistant version coverage
 
